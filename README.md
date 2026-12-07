@@ -5,6 +5,7 @@ An interactive gallery of six Picasso paintings, from the Blue Period to *Guerni
 ## 🖼️ Explore the gallery
 
 - Filter the carousel by period and navigate with swipes, on-screen arrows, or your keyboard.
+- On narrow screens, the carousel scales to fit, period filters wrap, and a translucent hamburger menu opens with a short transition.
 - Select **View painting** for a larger image, artwork details, and an audio guide.
 - Keep listening while you browse. Pause or resume from the painting card, the detail view, or the playback control.
 - Watch the SVG waveform respond to the narration. The gallery respects reduced-motion preferences.

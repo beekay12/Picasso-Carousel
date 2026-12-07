@@ -123,16 +123,16 @@
 
     .carousel-track {
       display: flex;
-      gap: 32px;
+      gap: clamp(.8rem, 3vw, 2rem);
       transition: transform 0.65s cubic-bezier(0.25, 1, 0.5, 1);
       will-change: transform;
-      padding: 0 calc(50% - 320px);
+      padding-inline: calc((100% - var(--card-width)) / 2);
       transform: translateZ(0);
     }
 
     .carousel-card {
-      flex: 0 0 640px;
-      height: 440px;
+      flex: 0 0 var(--card-width);
+      min-height: clamp(20rem, 62vw, 27.5rem);
       border-radius: 20px;
       overflow: hidden;
       position: relative;
@@ -453,13 +453,8 @@
 
     @media (max-width: 768px) {
       .carousel-card {
-        flex: 0 0 85vw;
-        height: 400px;
         border-radius: 16px;
 
-      }
-      .carousel-track {
-        padding: 0 calc(50% - 42.5vw);
       }
       .museum-plaque {
         padding: 24px;
@@ -769,6 +764,88 @@
       .exhibition-hero h1 { font-size: clamp(2.7rem, 14vw, 4rem); }
       .exhibition-hero p { font-size: 1.05rem; }
     }
+      .carousel-viewport { --card-width: min(40rem, 86vw); }
+    .card-image-wrapper { position: absolute; inset: 0; }
+    .museum-plaque {
+      position: relative;
+      margin-top: auto;
+      padding: clamp(1rem, 3.5vw, 2.25rem);
+    }
+    .plaque-header { flex-wrap: wrap; }
+    .gallery-nav-inner { width: var(--gallery-content-width); }
+    .modal { width: 100%; height: 100%; }
+    .modal-card { max-height: min(90vh, 48rem); max-height: min(90dvh, 48rem); }
+    .exhibition-hero { min-height: clamp(28rem, 90svh, 65rem); }
+    @media (max-width: 560px) {
+      .segmented-control { flex-wrap: wrap; justify-content: center; border-radius: 1.5rem; }
+      .segmented-btn { padding-inline: .65rem; }
+      .exhibition-hero { min-height: clamp(23rem, 68svh, 35rem); }
+      .exhibition-hero .hero-copy { padding-block-end: 2.5rem; }
+    }
+      .gallery-menu-toggle { display: none; }
+    @media (max-width: 650px) {
+      .gallery-menu-toggle:not([hidden]) {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #f1d294;
+        cursor: pointer;
+      }
+      .gallery-menu-toggle:focus-visible { outline: 2px solid #f1d294; outline-offset: 2px; }
+      .gallery-menu-toggle:not([hidden]) + .gallery-nav-links {
+        position: absolute;
+        inset: 100% 0 auto;
+        display: grid;
+        gap: 0;
+        padding: .35rem 5% .65rem;
+        border-bottom: 1px solid rgba(197, 160, 89, .22);
+        background: rgba(16, 16, 17, .72);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        font-size: .9rem;
+      }
+      .gallery-nav-links a { flex-direction: row; justify-content: flex-start; gap: .65rem; }
+    }
+      @media (max-width: 650px) {
+      .menu-icon path {
+        transform-origin: 12px 12px;
+        transition: transform 220ms cubic-bezier(.2,.7,.2,1), opacity 140ms ease;
+      }
+      .gallery-menu-toggle[aria-expanded="true"] .menu-line-top {
+        transform: rotate(45deg) translateY(6px);
+      }
+      .gallery-menu-toggle[aria-expanded="true"] .menu-line-middle {
+        opacity: 0;
+        transform: scaleX(.3);
+      }
+      .gallery-menu-toggle[aria-expanded="true"] .menu-line-bottom {
+        transform: rotate(-45deg) translateY(-6px);
+      }
+      .gallery-menu-toggle:not([hidden]) + .gallery-nav-links {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-8px);
+        transition: opacity 180ms ease, transform 220ms cubic-bezier(.2,.7,.2,1),
+          visibility 0s linear 220ms;
+      }
+      .gallery-menu-toggle:not([hidden])[aria-expanded="true"] + .gallery-nav-links {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0);
+        transition-delay: 0s;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .gallery-menu-toggle .menu-icon path,
+      .gallery-menu-toggle:not([hidden]) + .gallery-nav-links { transition: none; }
+    }
   </style>
   <link rel="icon" href="picasso-cartoon.ico" type="image/x-icon" sizes="16x16 32x32">
   <link rel="preload" as="image" href="images/artist/picasso-portrait.avif" fetchpriority="high">
@@ -777,7 +854,10 @@
   <nav class="gallery-nav" aria-label="Main navigation">
     <div class="gallery-nav-inner">
       <a class="gallery-brand" href="#exhibition">Picasso</a>
-      <div class="gallery-nav-links">
+      <button class="gallery-menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="gallery-nav-links" hidden>
+        <svg class="gallery-icon menu-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="menu-line-top" d="M4 6h16"/><path class="menu-line-middle" d="M4 12h16"/><path class="menu-line-bottom" d="M4 18h16"/></svg>
+      </button>
+      <div class="gallery-nav-links" id="gallery-nav-links">
         <a href="#artist"><svg class="gallery-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span>Artist</span></a>
         <a href="#paintings"><svg class="gallery-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.25"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg><span>Paintings</span></a>
         <a href="#quote"><svg class="gallery-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6H5l-2 6v5h7v-5H6m15-6h-5l-2 6v5h7v-5h-4"/></svg><span>Quote</span></a>
@@ -1149,7 +1229,7 @@
 
 
       const cardWidth = visibleCards[0].offsetWidth;
-      const gap = 32;
+      const gap = parseFloat(getComputedStyle(track).columnGap);
       const offset = -currentIndex * (cardWidth + gap);
 
       track.style.transform = `translateX(${offset}px)`;
@@ -1248,6 +1328,34 @@
     let lastFocused = null;
     const gallery = document.querySelector('.carousel-container');
     const galleryNav = document.querySelector('.gallery-nav');
+    const menuToggle = galleryNav.querySelector('.gallery-menu-toggle');
+    const menuLinks = document.getElementById('gallery-nav-links');
+    const mobileNav = matchMedia('(max-width: 650px)');
+
+    function setMenuOpen(open, restoreFocus = false) {
+      menuToggle.setAttribute('aria-expanded', String(open));
+      menuToggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      if (restoreFocus) menuToggle.focus({ preventScroll: true });
+      menuLinks.inert = mobileNav.matches && !open;
+    }
+
+    menuToggle.hidden = false;
+    setMenuOpen(false);
+    menuToggle.addEventListener('click', () => {
+      setMenuOpen(menuToggle.getAttribute('aria-expanded') === 'false');
+    });
+    menuLinks.addEventListener('click', event => {
+      if (mobileNav.matches && event.target.closest('a')) setMenuOpen(false, true);
+    });
+    document.addEventListener('click', event => {
+      if (!galleryNav.contains(event.target)) setMenuOpen(false);
+    });
+    galleryNav.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menuToggle.getAttribute('aria-expanded') === 'true') {
+        setMenuOpen(false, true);
+      }
+    });
+    mobileNav.addEventListener('change', () => setMenuOpen(false));
     viewPainting.addEventListener('click', () => openModal(visibleCards[currentIndex]));
 
     function openModal(card) {
@@ -1298,7 +1406,7 @@
       if (!isDragging || visibleCards.length === 0) return;
       const diff = currentDragX - startX;
       const cardWidth = visibleCards[0].offsetWidth;
-      const gap = 32;
+      const gap = parseFloat(getComputedStyle(track).columnGap);
       const baseOffset = -currentIndex * (cardWidth + gap);
       track.style.transform = `translateX(${baseOffset + diff}px)`;
       dragTicking = false;
