@@ -764,7 +764,8 @@
       .exhibition-hero h1 { font-size: clamp(2.7rem, 14vw, 4rem); }
       .exhibition-hero p { font-size: 1.05rem; }
     }
-      .carousel-viewport { --card-width: min(40rem, 86vw); }
+      html { overflow-x: clip; overscroll-behavior-x: none; }
+    .carousel-viewport { --card-width: min(40rem, 86vw); overflow: clip; touch-action: pan-y pinch-zoom; }
     .card-image-wrapper { position: absolute; inset: 0; }
     .museum-plaque {
       position: relative;
@@ -1222,15 +1223,18 @@
     }
 
     guidePlayback.addEventListener('click', () => toggleAudio(currentGuideSrc));
+    function slideOffset(index) {
+      // Use layout positions so rounding cannot accumulate toward the last card.
+      return visibleCards[0].offsetLeft - visibleCards[index].offsetLeft;
+    }
+
     function updateCarousel() {
       paintingCount.textContent = visibleCards.length ? (currentIndex + 1) + " of " + visibleCards.length : "0 of 0";
       viewPainting.disabled = visibleCards.length === 0;
       if (visibleCards.length === 0) return;
 
 
-      const cardWidth = visibleCards[0].offsetWidth;
-      const gap = parseFloat(getComputedStyle(track).columnGap);
-      const offset = -currentIndex * (cardWidth + gap);
+      const offset = slideOffset(currentIndex);
 
       track.style.transform = `translateX(${offset}px)`;
 
@@ -1402,69 +1406,94 @@
       if (e.target === artModal) closeModal();
     });
 
+    let touchStartY = null;
+    let horizontalSwipe = false;
+
     function updateDragPosition() {
-      if (!isDragging || visibleCards.length === 0) return;
-      const diff = currentDragX - startX;
-      const cardWidth = visibleCards[0].offsetWidth;
-      const gap = parseFloat(getComputedStyle(track).columnGap);
-      const baseOffset = -currentIndex * (cardWidth + gap);
-      track.style.transform = `translateX(${baseOffset + diff}px)`;
       dragTicking = false;
+      if (!isDragging || visibleCards.length === 0) return;
+      const offset = slideOffset(currentIndex) + currentDragX - startX;
+      const lastOffset = slideOffset(visibleCards.length - 1);
+      track.style.transform = 'translateX(' + Math.max(lastOffset, Math.min(0, offset)) + 'px)';
     }
 
-    viewport.addEventListener('mousedown', (e) => {
-      if (e.target.closest('.audio-btn')) return;
+    function startDrag(x, y = null) {
       isDragging = true;
-      startX = e.clientX;
-      track.style.transition = 'none';
-    });
+      startX = x;
+      currentDragX = x;
+      touchStartY = y;
+      horizontalSwipe = y === null;
+      if (horizontalSwipe) track.style.transition = 'none';
+    }
 
-    viewport.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      currentDragX = e.clientX;
+    function moveDrag(x) {
+      currentDragX = x;
       if (!dragTicking) {
-        requestAnimationFrame(updateDragPosition);
         dragTicking = true;
+        requestAnimationFrame(updateDragPosition);
       }
-    });
+    }
 
-    const handleDragEnd = (e) => {
+    function finishDrag(endX) {
       if (!isDragging) return;
       isDragging = false;
-      dragTicking = false;
-      track.style.transition = 'transform 0.65s cubic-bezier(0.25, 1, 0.5, 1)';
-      const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-      const diff = endX - startX;
-
-      if (diff < -dragThreshold) {
-        nextSlide();
-      } else if (diff > dragThreshold) {
-        prevSlide();
-      } else {
-        updateCarousel();
+      track.style.removeProperty('transition');
+      if (horizontalSwipe && endX !== undefined) {
+        const diff = endX - startX;
+        if (diff < -dragThreshold && currentIndex < visibleCards.length - 1) {
+          nextSlide();
+          return;
+        }
+        if (diff > dragThreshold && currentIndex > 0) {
+          prevSlide();
+          return;
+        }
       }
-    };
+      updateCarousel();
+    }
 
-    viewport.addEventListener('mouseup', handleDragEnd);
-    viewport.addEventListener('mouseleave', handleDragEnd);
+    viewport.addEventListener('mousedown', e => {
+      if (e.button === 0 && !e.target.closest('.audio-btn')) startDrag(e.clientX);
+    });
+    viewport.addEventListener('mousemove', e => {
+      if (isDragging && touchStartY === null) moveDrag(e.clientX);
+    });
+    viewport.addEventListener('mouseup', e => finishDrag(e.clientX));
+    viewport.addEventListener('mouseleave', () => finishDrag());
 
-    viewport.addEventListener('touchstart', (e) => {
+    viewport.addEventListener('touchstart', e => {
+      if (e.touches.length !== 1) {
+        finishDrag();
+        return;
+      }
       if (e.target.closest('.audio-btn')) return;
-      isDragging = true;
-      startX = e.touches[0].clientX;
-      track.style.transition = 'none';
+      const { clientX, clientY } = e.touches[0];
+      startDrag(clientX, clientY);
     }, { passive: true });
 
-    viewport.addEventListener('touchmove', (e) => {
-      if (!isDragging) return;
-      currentDragX = e.touches[0].clientX;
-      if (!dragTicking) {
-        requestAnimationFrame(updateDragPosition);
-        dragTicking = true;
+    viewport.addEventListener('touchmove', e => {
+      if (!isDragging || touchStartY === null) return;
+      if (e.touches.length !== 1) {
+        finishDrag();
+        return;
       }
+      const { clientX, clientY } = e.touches[0];
+      if (!horizontalSwipe) {
+        const dx = Math.abs(clientX - startX);
+        const dy = Math.abs(clientY - touchStartY);
+        if (Math.max(dx, dy) < 8) return;
+        if (dy >= dx) {
+          finishDrag();
+          return;
+        }
+        horizontalSwipe = true;
+        track.style.transition = 'none';
+      }
+      moveDrag(clientX);
     }, { passive: true });
 
-    viewport.addEventListener('touchend', handleDragEnd);
+    viewport.addEventListener('touchend', e => finishDrag(e.changedTouches[0]?.clientX), { passive: true });
+    viewport.addEventListener('touchcancel', () => finishDrag(), { passive: true });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && artModal.classList.contains('open')) closeModal();
